@@ -160,11 +160,35 @@ echo "homes like the 2nd one" | python src/recommend.py --user demo   # uses dem
 
 The OpenClaw skill `skills/recommend-similar` serves recommendations on WhatsApp.
 
+## Knowledge assistant (RAG)
+
+`src/rag.py` answers questions such as "What does DOM mean?", "What columns are in california_sold?" and
+"What is a list-to-close ratio?" from indexed documents and cites the sources it used. If the answer isn't in the
+documents, it says so and doesn't guess.
+
+Sources (the Trestle docs and Real Estate Data Primer were not provided, so these stand in for them):
+
+- `docs/reso_fields.md`: official RESO Data Dictionary 2.0 definitions for every `california_sold` field
+- `docs/glossary.md`: real estate terms and how this project calculates them
+- `docs/schema.md`: notes on both MLS tables (doubles as the schema annotation document)
+- `data/docs/market_summaries.md`: market summaries for the 40 most active cities (git-ignored)
+
+Documents are split by heading, embedded with `text-embedding-3-small`, and the top 5 chunks are passed to the model.
+To add official documents later, put the `.md`, `.txt` or `.pdf` files in `data/docs/` and rebuild.
+
+```bash
+python src/rag.py summaries     # regenerate the market summaries
+python src/rag.py build         # chunk + embed all sources (data/rag/)
+echo "What does DOM mean?" | python src/rag.py ask
+```
+
+The OpenClaw skill `skills/rag-knowledge` serves these answers on WhatsApp.
+
 ## Repo layout
 
 ```
-docs/      architecture notes and diagrams
-src/       agent code (query parser, search)
+docs/      schema notes, glossary, RESO field definitions
+src/       agent code (parser, search, market, embeddings, recommendations, RAG)
 skills/    OpenClaw skills
 tests/     pytest suites
 scripts/   setup and utility scripts
