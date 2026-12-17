@@ -46,12 +46,33 @@ mysql -u root -p idx_exchange < data/california_sold.sql
 
 # 4. Verify everything
 python scripts/verify_setup.py
+
+# 5. Load the repo's skills into OpenClaw
+openclaw config set skills.load.extraDirs '["~/idx-internship/skills"]'
 ```
+
+## Natural-language query parser
+
+`src/nl_parser.py` turns a request like "3 bed condos in Irvine under $1.5M with a pool" into
+`rets_property` filters. The LLM fills a strict JSON schema, then the result is checked against the
+data: city names are matched to the 979 cities in the table (typos included), prices are sanity-checked,
+and pool/view are mapped to the stored value `'1'`.
+
+```bash
+python src/nl_parser.py "2 bed townhouse in irvine under 1.1M"
+pytest tests/test_nl_parser.py              # 6 offline + 12 live queries
+pytest tests/test_nl_parser.py -m "not live"  # offline only
+```
+
+The OpenClaw skill `skills/property-query-parser` runs the same parser from WhatsApp.
 
 ## Repo layout
 
 ```
 docs/      architecture notes and diagrams
+src/       agent code (query parser, search)
+skills/    OpenClaw skills
+tests/     pytest suites
 scripts/   setup and utility scripts
 sql/       reusable SQL (sanity checks, analytics)
 data/      local MLS dumps (git-ignored, confidential)

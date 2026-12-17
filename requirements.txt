@@ -5,3 +5,4 @@ sqlalchemy
 mysql-connector-python
 openai
 python-dotenv
+pytest

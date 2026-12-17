@@ -43,6 +43,8 @@ flowchart LR
 
 - **`rets_property`**: active listings. Used for search, semantic matching (`L_Remarks`), and recommendations.
 - **`california_sold`**: closed transactions, Mar–Sep 2026 (4 rows have typo future dates, so queries filter on `CloseDate <= CURDATE()`). Used for market stats and comp validation.
+- **Flags:** `PoolPrivateYN` and `ViewYN` store `'1'` for yes and `''` or NULL otherwise (not `'True'`), so filters compare against `'1'`.
+- **Scope:** every row in this `rets_property` export is `L_Status = 'Active'` and `L_Class = 'Residential'`.
 - **Join:** the listing-ID join (`L_ListingID` = `ListingKey`) matches 0 rows in this export, so the tables are linked on city + ZIP (846 shared cities).
 
 ## Safety rules
