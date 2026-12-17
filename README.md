@@ -141,6 +141,25 @@ echo "charming craftsman with mountain views in Pasadena" | python src/semantic_
 
 The OpenClaw skill `skills/property-semantic` serves these searches on WhatsApp.
 
+## Recommendations
+
+`src/recommend.py` answers "show me homes like the 2nd one" (or an MLS number or street address).
+
+- Candidates are active listings of the same type priced within 50% of the target.
+- Score out of 100, as in the handbook: price within $50k/$150k/$300k (20/12/5 points), same bedrooms (15),
+  same city (15), size within 300/700 sq ft (10/5), plus embedding similarity x 40.
+- Each listing's price is checked against sales in the same city over the last 6 months of data with living area
+  within 20% (same property type when at least 3 exist): median sold $/sqft x its sq ft. Within 5% counts as in line.
+  Median is used instead of the average so one very expensive sale does not skew the comp price.
+- Price per sq ft runs higher for small homes, so very small listings tend to read as above comps.
+
+```bash
+echo "MLS# 1173107924" | python src/recommend.py
+echo "homes like the 2nd one" | python src/recommend.py --user demo   # uses demo's last results
+```
+
+The OpenClaw skill `skills/recommend-similar` serves recommendations on WhatsApp.
+
 ## Repo layout
 
 ```

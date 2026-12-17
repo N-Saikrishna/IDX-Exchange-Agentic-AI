@@ -104,8 +104,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Semantic listing search. The description comes on stdin.")
     ap.add_argument("--top", type=int, default=DEFAULT_TOP_K)
     ap.add_argument("--no-filters", action="store_true", help="rank all listings, ignoring city/price/etc.")
+    ap.add_argument("--user", default="default", help="sender id; results are saved so 'homes like the 2nd one' works")
     args = ap.parse_args()
     out = semantic_search(sys.stdin.read().strip(), args.top, not args.no_filters)
+    from session import update_session
+
+    update_session(args.user, {"last_result_ids": [l["L_ListingID"] for l in out["listings"]]})
     for l in out["listings"]:
         l.pop("L_Remarks", None)
     print(json.dumps(out, indent=2, default=str))
