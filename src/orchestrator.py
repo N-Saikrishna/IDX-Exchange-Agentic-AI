@@ -7,7 +7,8 @@ One LLM call classifies the message into tasks for these agents:
   market     marketStatsAgent: prices, trends, and market type for a city or ZIP
   recommend  recommendationAgent: similar listings with comp-checked prices
   knowledge  ragAgent: definitions and data-field questions
-  email      emailDraftAgent: drafts an email of listings or a market summary (never sends)
+  email      emailDraftAgent: drafts emails (market report, listing alert, property summary, digest);
+             sending needs "SEND <code>" from the user (email_agent.py)
 One task gives intent = that agent; several give intent = "mixed". Market and knowledge tasks run in
 parallel with the rest; tasks that read or write the user's session run in order; email runs last so it can
 use this turn's results.
@@ -70,9 +71,10 @@ Split the user's message into one task per agent that is needed (usually one, so
 - recommend: homes similar to a specific listing ("like the 2nd one", "similar to MLS# 123", "like 402 Virginia").
 - knowledge: what a real estate term or data field means, how a metric is calculated, what columns or fields
   the data has.
-- email: the user wants something emailed or an email written (listings, a market summary). If the content
-  to email is new in this message ("email me a market summary for Irvine", "find condos in X and email them"),
-  also add the task that produces it (market or search). "Email me those" alone needs only email.
+- email: the user wants something emailed or an email written: a market report, new-listing alerts, a
+  listing summary, similar homes, or the results just shown. The email agent builds market reports, alerts,
+  listing summaries and similar-home digests itself, so add no market or recommend task for those. Add a
+  search task only when the message also asks to find new listings ("find condos in X and email them").
 For each task:
 - query: a standalone request for that agent only, keeping every detail that agent needs (place, price, beds,
   features), with the place repeated if it was mentioned once for several tasks.
@@ -194,44 +196,11 @@ def rag_agent(task: Dict[str, Any], user_id: str) -> Dict[str, Any]:
     return {"text": out["text"], "sources": out["sources"]}
 
 
-def _plain(text: str) -> str:
-    """WhatsApp formatting to plain email text."""
-    text = re.sub(r"[*_]", "", text)
-    text = re.sub("[☀-➿⬀-⯿️\U0001F000-\U0001FFFF] ?", "", text)  # emoji
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(l.strip() for l in text.split("\n"))).strip()
+def email_agent(task: Dict[str, Any], user_id: str, this_turn: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    """emailDraftAgent: builds the email as a draft for approval (see email_agent.py). Never sends."""
+    from email_agent import email_request
 
-
-def email_draft_agent(task: Dict[str, Any], user_id: str, this_turn: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
-    """Compose an email from this turn's results, or the last ones shown. Drafts only; nothing is sent."""
-    session = get_session(user_id)
-    parts, subject = [], []
-    shown = [k for k in ("search", "recommend") if this_turn.get(k, {}).get("shows_listings")]
-    if shown:
-        key = shown[0]
-        parts.append(_plain(this_turn[key]["text"]))
-        subject.append("Listings" if key == "search" else "Similar homes")
-    elif session.get("last_listings_text"):
-        parts.append(_plain(session["last_listings_text"]))
-        subject.append(session.get("last_listings_kind") or "Listings")
-    market = this_turn.get("market", {}).get("text") or (None if parts else session.get("last_market"))
-    if market:
-        parts.append(_plain(market))
-        subject.append("Market summary")
-    if not parts:
-        return {"text": "There's nothing to email yet. Search for homes or ask for a market summary first, "
-                        "then say \"email me this\"."}
-    city = task.get("city") or (session.get("filters") or {}).get("city")
-    draft = {
-        "subject": " and ".join(subject) + (f" for {city}" if city else ""),
-        "body": "Hi,\n\nHere is the information you asked for.\n\n" + "\n\n".join(parts)
-                + "\n\nData: California MLS listings and sales, March to September 2026. Not financial advice.\n",
-        "created_at": time.time(),
-        "status": "draft",
-    }
-    update_session(user_id, {"email_draft": draft})
-    preview = draft["body"] if len(draft["body"]) <= 900 else draft["body"][:900].rsplit("\n", 1)[0] + "\n…"
-    return {"text": f"Subject: {draft['subject']}\n\n{preview}\n\n_This is a draft. Nothing has been sent._",
-            "draft": draft}
+    return email_request(task, user_id, this_turn)
 
 
 RUNNERS: Dict[str, Callable[[Dict[str, Any], str], Dict[str, Any]]] = {
@@ -255,8 +224,14 @@ def _safe(agent: str, fn: Callable[[], Dict[str, Any]]) -> Dict[str, Any]:
 def orchestrate(message: str, user_id: str = "default") -> Dict[str, Any]:
     started = time.time()
     session = get_session(user_id)
+    from email_agent import handle_reply
+
+    reply = handle_reply(user_id, message)  # SEND <code> / CANCEL / an address for a pending draft
+    if reply:
+        return {"intent": "email", "agents": ["email"], "tasks": [], "text": reply["text"],
+                "email_status": reply["status"], "seconds": round(time.time() - started, 1)}
     route = classify(message, session)
-    tasks = route["tasks"]
+    tasks = [{**t, "message": message} for t in route["tasks"]]
     if not tasks:
         return {"intent": "none", "agents": [], "text": FALLBACK, "seconds": round(time.time() - started, 1)}
 
@@ -282,7 +257,7 @@ def orchestrate(message: str, user_id: str = "default") -> Dict[str, Any]:
 
     for t in tasks:
         if t["agent"] == "email":
-            results["email"] = _safe("email", lambda t=t: email_draft_agent(t, user_id, results))
+            results["email"] = _safe("email", lambda t=t: email_agent(t, user_id, results))
 
     remember: Dict[str, Any] = {}
     if "market" in results and "error" not in results["market"]:

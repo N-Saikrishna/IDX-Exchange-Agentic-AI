@@ -230,11 +230,40 @@ MySQL → formatted reply → WhatsApp.
 echo "3 bed homes in Irvine under 1.5M" | python src/whatsapp.py --user 15551234567
 ```
 
+## Email agent and safety guardrails
+
+`src/email_agent.py` writes four kinds of email from the MLS data:
+
+| Email | Built from |
+| --- | --- |
+| Weekly market report | `california_sold`: the newest week of sales vs. the week before, 12-month context, recent sales |
+| New-listing alert | `rets_property`: listings on the market 7 days or less that match the user's saved search |
+| Property summary card | photo, price, beds/baths, size, comp price check, description, listing agent |
+| Recommendation digest | the 5 most similar homes with match scores and price checks |
+
+"Email me those" sends whatever was just shown. Emails are HTML with a plain-text copy.
+
+Draft, then approve:
+
+1. Every email starts as a draft. The user sees the full preview, the recipient, and a 4-digit code.
+2. It goes out only when the same user replies `SEND <code>` within 30 minutes. "send", "yes" or "ok" alone
+   are not enough, and `CANCEL` discards it. A draft can be sent once.
+3. With `EMAIL_USER` and `EMAIL_PASSWORD` in `.env` (a Gmail app password), it is sent over Gmail SMTP. Without
+   them, an approved email is saved to `data/outbox/` instead.
+
+Guardrails: one valid recipient per email, no line breaks in addresses or subjects, at most 10 sends per user
+per day (`EMAIL_DAILY_LIMIT`), at most 50 listings per email, and a send log (`data/email/email_log.jsonl`)
+that masks addresses and never records credentials. `tests/test_email_safety.py` (40 tests) checks each rule.
+
+```bash
+python src/email_agent.py report --city Irvine --out report.html   # preview the weekly report template
+```
+
 ## Repo layout
 
 ```
 docs/      schema notes, glossary, RESO field definitions
-src/       agent code (WhatsApp handler, orchestrator, parser, search, market, embeddings, recommendations, RAG)
+src/       agent code (WhatsApp handler, orchestrator, email, parser, search, market, embeddings, recommendations, RAG)
 skills/    OpenClaw skills
 tests/     pytest suites
 scripts/   setup and utility scripts

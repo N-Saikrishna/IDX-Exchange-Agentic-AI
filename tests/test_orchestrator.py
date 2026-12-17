@@ -109,24 +109,6 @@ def test_no_tasks_gives_help_message(monkeypatch):
     assert out["intent"] == "none" and out["text"] == orch.FALLBACK
 
 
-def test_email_uses_this_turns_results_and_never_sends(monkeypatch):
-    from session import get_session
-
-    _route(monkeypatch, _task("market", city="Pasadena"), _task("email", city="Pasadena"))
-    monkeypatch.setitem(orch.RUNNERS, "market", lambda t, u: {"text": "⚠️ *Pasadena market*\n• median $1.2M"})
-    out = orch.orchestrate("email me the Pasadena market", "u")
-    draft = get_session("u")["email_draft"]
-    assert draft["status"] == "draft" and draft["subject"] == "Market summary for Pasadena"
-    assert "• median $1.2M" in draft["body"]
-    assert "⚠" not in draft["body"] and "*" not in draft["body"]
-    assert "Nothing has been sent" in out["text"]
-
-
-def test_email_with_nothing_to_send(monkeypatch):
-    _route(monkeypatch, _task("email"))
-    assert "nothing to email yet" in orch.orchestrate("email me", "u")["text"]
-
-
 def test_failed_lookup_is_not_remembered_as_listings(monkeypatch):
     from session import get_session
 
@@ -153,7 +135,8 @@ ROUTING_CASES = [
     ("Condos in Long Beach under 700k, and what's a list-to-close ratio?", {"search", "knowledge"}),
     ("How competitive is Fremont right now and what does months of inventory mean?", {"market", "knowledge"}),
     ("Find 2 bed condos in San Jose and email them to me", {"search", "email"}),
-    ("Email me a market summary for Irvine", {"market", "email"}),
+    ("Email me a market summary for Irvine", {"email"}),
+    ("Send the weekly market report for Pasadena to agent@example.com", {"email"}),
     ("Thanks!", set()),
 ]
 
