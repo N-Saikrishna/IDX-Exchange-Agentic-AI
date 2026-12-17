@@ -184,11 +184,57 @@ echo "What does DOM mean?" | python src/rag.py ask
 
 The OpenClaw skill `skills/rag-knowledge` serves these answers on WhatsApp.
 
+## Orchestrator (single entry point)
+
+`src/orchestrator.py` is the one entry point for every message. One model call splits the message into tasks
+for five agents, runs them, and merges the replies:
+
+| Agent | Handles | Code |
+| --- | --- | --- |
+| search | listing search with filters and follow-ups, or by description | `conversation.py`, `semantic_search.py` |
+| market | prices, trends, market type for a city or ZIP | `market_stats.py` |
+| recommend | homes similar to a listing, with comp-checked prices | `recommend.py` |
+| knowledge | definitions and data-field questions, with sources | `rag.py` |
+| email | drafts an email of listings or a market summary (never sends) | `orchestrator.py` |
+
+- One task routes straight to that agent; several make a "mixed" request. Market and knowledge run in parallel
+  with the rest. Search and recommend share the user's session, so they run in order (recommend can use the
+  listings search just found). Email runs last so it can include this turn's results.
+- In a mixed request the search shows listings right away instead of asking follow-up questions.
+- "Affordable" with no price means at or below the city's median sold price, and the reply says so.
+- If one agent fails, the others still answer.
+
+```bash
+echo "Find me affordable homes in Pasadena and tell me whether prices are rising" | python src/orchestrator.py --user demo
+echo "show me homes like the 2nd one" | python src/orchestrator.py --user demo
+```
+
+The OpenClaw skill `skills/idx-orchestrator` is the agent's only IDX command; the other skills stay available for
+direct testing. `tests/test_orchestrator.py` includes a 12-message routing suite with mixed-intent cases.
+
+## WhatsApp layer
+
+WhatsApp → OpenClaw WhatsApp channel → `idx-orchestrator` skill → `src/whatsapp.py` → `orchestrate()` → agents →
+MySQL → formatted reply → WhatsApp.
+
+- `src/whatsapp.py` drops quoted-reply blocks from the incoming message, answers image or voice messages with a
+  text-only note, runs the orchestrator, and converts any leftover Markdown to WhatsApp style (`*bold*`, no code
+  marks, `label: url` links). Replies over 3,500 characters are cut at a whole listing card.
+- Errors reply "Sorry, I hit an issue. Please try again." and go to `data/errors.log` without the message text.
+- Phone numbers are hashed before they're used as session keys, so they never appear in file names or logs.
+- OpenClaw settings: typing indicator starts as soon as a message arrives (`agents.defaults.typingMode instant`),
+  long replies split at paragraph breaks (`channels.whatsapp.streaming.chunkMode newline`), and only allow-listed
+  numbers can use the assistant (`dmPolicy allowlist`).
+
+```bash
+echo "3 bed homes in Irvine under 1.5M" | python src/whatsapp.py --user 15551234567
+```
+
 ## Repo layout
 
 ```
 docs/      schema notes, glossary, RESO field definitions
-src/       agent code (parser, search, market, embeddings, recommendations, RAG)
+src/       agent code (WhatsApp handler, orchestrator, parser, search, market, embeddings, recommendations, RAG)
 skills/    OpenClaw skills
 tests/     pytest suites
 scripts/   setup and utility scripts

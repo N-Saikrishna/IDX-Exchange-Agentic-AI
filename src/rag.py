@@ -164,6 +164,8 @@ def rag_answer(question: str, top_k: int = TOP_K) -> Dict[str, Any]:
         ],
     )
     answer = (resp.choices[0].message.content or "").strip()
+    if re.search(r"don['’]t have\b.{0,80}\bknowledge base", answer, re.I):
+        answer = re.sub(r"\s*\[\d+\]", "", answer)  # a "not found" answer cites nothing
     cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", answer) if 1 <= int(n) <= len(hits)})
     sources = [f"{hits[n - 1]['source']} > {hits[n - 1]['section']}" for n in cited]
     text = answer + (("\n\n_Sources: " + "; ".join(dict.fromkeys(sources)) + "_") if sources else "")

@@ -42,7 +42,8 @@ def _reply(user_id: str, session: Dict[str, Any], action: str, text: str, **extr
     return {"handled": True, "action": action, "reply": text, "filters": session["filters"], **extra}
 
 
-def handle_message(user_id: str, message: str) -> Dict[str, Any]:
+def handle_message(user_id: str, message: str, ask_questions: bool = True) -> Dict[str, Any]:
+    """ask_questions=False skips the budget/preference questions (used when a message mixes several requests)."""
     session = get_session(user_id)
     decision = interpret_followup(message, session["filters"])
     action = decision["action"]
@@ -88,7 +89,7 @@ def handle_message(user_id: str, message: str) -> Dict[str, Any]:
     total = result["total"]
     session["last_total"] = total
 
-    if action != "more" and total > BROAD_SEARCH:
+    if ask_questions and action != "more" and total > BROAD_SEARCH:
         if filters.get("max_price") is None and "budget" not in session["asked"]:
             session["asked"].append("budget")
             text = QUESTIONS["budget"].format(total=total, place=_place(filters))
