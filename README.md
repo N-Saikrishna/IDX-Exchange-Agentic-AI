@@ -121,6 +121,26 @@ echo "Is now a good time to buy in San Diego?" | python src/market_stats.py
 
 The OpenClaw skill `skills/market-stats` serves these answers on WhatsApp.
 
+## Semantic search
+
+Searches like "charming craftsman with mountain views and character" are matched on meaning with
+OpenAI `text-embedding-3-small` embeddings of every active listing.
+
+- `src/embeddings.py` turns each listing into text (type, city, beds/baths, sq ft, year, price, style, view,
+  and the full description) and embeds it in batches sized to the API limits. Progress is saved after every
+  batch, so an interrupted build resumes where it stopped. Vectors are stored as float16 in `data/embeddings/`
+  (git-ignored, about 170 MB for 55k listings).
+- `src/semantic_search.py` applies any hard filters in the request first (city, price, beds, ...), then ranks
+  the remaining listings by cosine similarity and returns the top 5 with a short excerpt of each description.
+
+```bash
+python src/embeddings.py build      # one-time, well under $1 of API usage
+python src/embeddings.py status
+echo "charming craftsman with mountain views in Pasadena" | python src/semantic_search.py
+```
+
+The OpenClaw skill `skills/property-semantic` serves these searches on WhatsApp.
+
 ## Repo layout
 
 ```
