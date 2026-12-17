@@ -101,3 +101,7 @@ Column names follow the RESO Data Dictionary; official definitions are in `docs/
 | Market stats | california_sold + rets_property (active count) | City, PostalCode, PropertySubType, ClosePrice, ListPrice, LivingArea, DaysOnMarket, CloseDate |
 | Semantic search | rets_property | L_Remarks, L_Type_, L_City, ArchitecturalStyle, View |
 | Recommendations and price checks | rets_property + california_sold | listing fields above; City, LivingArea, ClosePrice, PropertySubType, CloseDate |
+| Knowledge assistant (RAG) | neither directly | indexed docs; market summaries generated from california_sold |
+| Weekly market report email | california_sold + rets_property (active count) | City, CloseDate, ClosePrice, ListPrice, LivingArea, DaysOnMarket, UnparsedAddress |
+| New-listing alert email | rets_property | saved search filters above, DaysOnMarket (7 days or less counts as new) |
+| Property summary email | rets_property + california_sold | L_Photos (first photo), L_Remarks, LA1_/LO1_ agent fields, comp check columns |

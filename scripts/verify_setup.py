@@ -31,7 +31,7 @@ try:
         cur.execute(f"SELECT COUNT(*) FROM {table}")
         count = cur.fetchone()[0]
         report(f"table {table}", count > 0, f"{count:,} rows")
-    cur.execute("SELECT MIN(CloseDate), MAX(CloseDate) FROM california_sold")
+    cur.execute("SELECT MIN(CloseDate), MAX(CloseDate) FROM california_sold WHERE CloseDate <= CURDATE()")
     first, last = cur.fetchone()
     report("california_sold date range", bool(last), f"{first} -> {last}")
     conn.close()

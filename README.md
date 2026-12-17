@@ -2,32 +2,69 @@
 
 IDX Exchange AI Agentic Engineer Internship, Summer 2026.
 
-A multi-agent AI assistant built on [OpenClaw](https://github.com/openclaw/openclaw) that answers real estate questions over two MLS datasets:
+A multi-agent AI assistant built on [OpenClaw](https://github.com/openclaw/openclaw) that answers California real
+estate questions over WhatsApp from two MLS datasets. One entry point routes each message to five agents
+(listing search, market stats, recommendations, knowledge base, and email) and merges their answers.
 
 | Table | Contents |
 |---|---|
-| `rets_property` | Active California MLS listings (130+ fields) |
-| `california_sold` | Sold and closed transactions, Mar–Sep 2026 (46 fields) |
+| `rets_property` | 55,212 active California residential listings (126 columns) |
+| `california_sold` | 98,552 closed residential sales, March 18 to September 17, 2026 (46 columns) |
 
-**LLM provider:** OpenAI (`gpt-5.4-mini` for generation, `text-embedding-3-small` for embeddings), as in the handbook.
+**LLM provider:** OpenAI (`gpt-5.4-mini` for generation, `text-embedding-3-small` for embeddings).
+
+## Features
+
+| Required feature | Data | Code |
+| --- | --- | --- |
+| Natural language property search | rets_property | `nl_parser.py`, `property_search.py` |
+| Conversational multi-turn memory | rets_property | `conversation.py`, `session.py` |
+| Market analytics and trends | california_sold | `market_stats.py` |
+| Comp-validated price assessments | california_sold | `recommend.py` (`validate_with_comps`) |
+| Semantic similarity search | rets_property (`L_Remarks` embeddings) | `embeddings.py`, `semantic_search.py` |
+| Recommendation engine | rets_property + california_sold | `recommend.py` |
+| RAG knowledge assistant | indexed docs + MLS field definitions | `rag.py` |
+| Multi-agent orchestration | both tables | `orchestrator.py` |
+| WhatsApp communication layer | both tables | `whatsapp.py`, `skills/idx-orchestrator` |
+| Email drafting with approval gate | both tables | `email_agent.py` |
+
+Example messages:
+
+```text
+Find me affordable homes in Pasadena and tell me whether prices are rising
+only condos
+charming craftsman with a big backyard in Pasadena
+show me homes like the 2nd one
+What's a list-to-close ratio?
+Email me the weekly market report for Irvine      -> draft, then "SEND <code>" to send
+```
+
+## Capstone deliverables
+
+| Deliverable | Where |
+| --- | --- |
+| Repository, commit history, README | this repo |
+| Architecture diagram (multi-agent flow, both databases) | [docs/architecture.md](docs/architecture.md) |
+| Schema annotation document (field-usage notes) | [docs/schema.md](docs/schema.md) |
+| Safety guardrail test suite | [tests/test_email_safety.py](tests/test_email_safety.py) |
 
 ## Progress
 
-| Week | Module |
-| --- | --- |
-| 0 | Environment setup |
-| 1 | OpenClaw architecture |
-| 2 | Natural-language property search |
-| 3 | MLS database integration |
-| 4 | Conversational agent |
-| 5 | Market analytics |
-| 6 | Embeddings and vector search |
-| 7 | Recommendation engine |
-| 8 | RAG pipeline |
-| 9 | Multi-agent orchestration |
-| 10 | WhatsApp layer |
-| 11 | Email agents and safety |
-| 12 | Capstone demo |
+| Week | Module | Status |
+| --- | --- | --- |
+| 0 | Environment setup | Done |
+| 1 | OpenClaw architecture | Done |
+| 2 | Natural-language property search | Done |
+| 3 | MLS database integration | Done |
+| 4 | Conversational agent | Done |
+| 5 | Market analytics | Done |
+| 6 | Embeddings and vector search | Done |
+| 7 | Recommendation engine | Done |
+| 8 | RAG pipeline | Done |
+| 9 | Multi-agent orchestration | Done |
+| 10 | WhatsApp layer | Done |
+| 11 | Email agents and safety | Done |
+| 12 | Capstone demo | Done |
 
 ## Setup
 
@@ -47,9 +84,16 @@ mysql -u root -p idx_exchange < data/california_sold.sql
 # 4. Verify everything
 python scripts/verify_setup.py
 
-# 5. Load the repo's skills into OpenClaw
+# 5. Build the search indexes (embeddings take a while and cost under $1)
+python src/embeddings.py build && python src/embeddings.py finalize
+python src/rag.py summaries && python src/rag.py build
+
+# 6. Load the repo's skills into OpenClaw
 openclaw config set skills.load.extraDirs '["~/idx-internship/skills"]'
 ```
+
+Tests: `pytest` runs everything (about 160 tests). `pytest -m "not live and not db"` runs the offline tests only;
+`live` tests call OpenAI and `db` tests need the MySQL tables.
 
 ## Natural-language query parser
 
@@ -262,7 +306,7 @@ python src/email_agent.py report --city Irvine --out report.html   # preview the
 ## Repo layout
 
 ```
-docs/      schema notes, glossary, RESO field definitions
+docs/      architecture, schema notes, glossary, RESO field definitions
 src/       agent code (WhatsApp handler, orchestrator, email, parser, search, market, embeddings, recommendations, RAG)
 skills/    OpenClaw skills
 tests/     pytest suites
@@ -273,4 +317,9 @@ data/      local MLS dumps (git-ignored, confidential)
 
 ## Data handling
 
-MLS data is confidential. SQL dumps, `.env`, and generated embeddings are never committed.
+MLS data is confidential. SQL dumps, `.env`, embeddings, sessions, email logs, and the outbox live in `data/`
+or `.env`, which are git-ignored and never committed.
+
+Data notes (details in [docs/schema.md](docs/schema.md)): the export is smaller than the handbook describes
+(about 154,000 rows rather than 667,000), sold data covers six months of 2026, the listing-ID join between the
+tables matches no rows (they are linked by city and ZIP instead), and pool/view flags are stored as `'1'`.
