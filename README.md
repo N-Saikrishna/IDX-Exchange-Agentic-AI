@@ -84,6 +84,23 @@ pytest -m "not live"   # SQL building + read-only database tests, no API calls
 
 The OpenClaw skill `skills/property-search` handles both from WhatsApp.
 
+## Conversational search
+
+`src/conversation.py` keeps a search per user across messages, so follow-ups build on the previous search.
+
+- Each message is classified as refine ("only ones with a pool", "what about Tustin instead"), new search,
+  more results, go back, start over, or not a search. Unchanged filters carry over.
+- Broad searches get one narrowing question at a time: location, then budget, then type and beds
+  (only when more than 50 listings match), each asked at most once.
+- Sessions are JSON files in `data/sessions/` (git-ignored, owner-only), one per WhatsApp number,
+  and expire after 2 hours idle. `src/session.py` provides `get_session`, `update_session`, `clear_session`.
+
+```bash
+echo "Find homes in Irvine" | python src/conversation.py --user demo   # asks for a budget
+echo "Under \$1.2M"         | python src/conversation.py --user demo   # asks for type and beds
+python src/conversation.py --user demo --reset
+```
+
 ## Repo layout
 
 ```

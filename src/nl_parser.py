@@ -203,6 +203,54 @@ def to_db_filters(filters: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
+FOLLOWUP_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "action": {"type": "string", "enum": ["refine", "new", "more", "back", "reset", "other"]},
+        "filters": SCHEMA,
+    },
+    "required": ["action", "filters"],
+}
+
+FOLLOWUP_PROMPT = SYSTEM_PROMPT + """
+This is a conversation. You get the CURRENT filters of the user's search and their NEW message.
+Choose an action and return the COMPLETE filter set after the message:
+- refine: the message adds, changes or removes filters, or answers a question about budget,
+  type, beds or location ("under 1.2M", "only with a pool", "what about Tustin instead",
+  "forget the pool"). Keep every current filter the message does not change; set removed ones to null.
+  An answer like "doesn't matter" or "any" is also refine, with filters unchanged.
+- new: the message is a complete new search unrelated to the current one. Return only its filters.
+- more: the user wants more results of the same search ("show more", "next", "more options").
+  Return the current filters unchanged.
+- back: the user wants to undo the last change or go back to the previous search ("go back", "undo").
+  Return the current filters unchanged.
+- reset: the user wants to start over or clear the search. Return the filters stated in the
+  same message, or all null.
+- other: not about searching listings (greetings, thanks, questions about a term).
+  Return the current filters unchanged.
+"""
+
+
+def interpret_followup(message: str, current: Dict[str, Any]) -> Dict[str, Any]:
+    """Decide what a message does to the current search. Returns {action, filters, warnings}."""
+    full = {k: current.get(k) for k in SCHEMA["properties"]}
+    resp = _client().chat.completions.create(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": FOLLOWUP_PROMPT},
+            {"role": "user", "content": f"CURRENT filters: {json.dumps(full)}\nNEW message: {message.strip()}"},
+        ],
+        response_format={
+            "type": "json_schema",
+            "json_schema": {"name": "followup", "strict": True, "schema": FOLLOWUP_SCHEMA},
+        },
+    )
+    raw = json.loads(resp.choices[0].message.content)
+    cleaned = clean_filters(raw["filters"])
+    return {"action": raw["action"], "filters": cleaned["filters"], "warnings": cleaned["warnings"]}
+
+
 def parse_property_query(query: str) -> Dict[str, Any]:
     query = query.strip()
     if not query:
