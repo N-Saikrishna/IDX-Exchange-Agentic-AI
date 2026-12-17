@@ -55,6 +55,7 @@ def format_for_whatsapp(text: str, limit: int = MAX_REPLY_CHARS) -> str:
     text = re.sub(r"(?m)^#{1,6}\s+(.+)$", r"*\1*", text)                 # headings -> bold line
     text = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1: \2", text)   # [label](url) -> label: url
     text = re.sub(r"`([^`\n]+)`", r"\1", text)                           # inline code -> plain
+    text = re.sub("[\u2600-\u27bf\u2b00-\u2bff\ufe0f\U0001F000-\U0001FFFF] ?", "", text)  # no emojis
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     if len(text) > limit:
         cut = text[:limit].rsplit("\n\n", 1)[0]                          # end on a whole paragraph / card

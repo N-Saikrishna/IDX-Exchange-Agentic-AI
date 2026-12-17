@@ -237,7 +237,7 @@ def format_recommendations(target: Dict[str, Any], target_check: Dict[str, Any],
         return head + "\n\nNo similar active listings found in that price range."
     cards = []
     for i, r in enumerate(recs, 1):
-        cards.append(f"{format_listing(i, r)}\n⭐ {r['score']:.0f}/100 match | {describe_comps(r['price_check'])}")
+        cards.append(f"{format_listing(i, r)}\nMatch: {r['score']:.0f}/100 | {describe_comps(r['price_check'])}")
     return "\n\n".join([head] + cards)
 
 

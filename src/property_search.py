@@ -161,9 +161,9 @@ def format_listing(n: int, l: Dict[str, Any]) -> str:
     address = l.get("L_Address") or "Address not listed"
     lines = [
         f"{n}. *{address}, {l.get('L_City') or ''} {l.get('L_Zip') or ''}*".rstrip(),
-        f"💰 {_money(l.get('price'))} | 🛏 {beds}/{baths} | 📐 {sqft}",
-        f"📅 {l.get('DaysOnMarket') if l.get('DaysOnMarket') is not None else '?'} days on market"
-        f" | 📷 {l.get('PhotoCount') or 0} photos | MLS# {l.get('L_DisplayId') or 'n/a'}",
+        f"{_money(l.get('price'))} | {beds}/{baths} | {sqft}",
+        f"{l.get('DaysOnMarket') if l.get('DaysOnMarket') is not None else '?'} days on market"
+        f" | {l.get('PhotoCount') or 0} photos | MLS# {l.get('L_DisplayId') or 'n/a'}",
     ]
     return "\n".join(lines)
 

@@ -78,7 +78,7 @@ def handle_message(user_id: str, message: str, ask_questions: bool = True) -> Di
 
     filters = session["filters"]
     warnings = decision["warnings"]
-    prefix = "".join(f"⚠️ {w}\n\n" for w in warnings)
+    prefix = "".join(f"Note: {w}\n\n" for w in warnings)
 
     if not filters.get("city") and not filters.get("zip"):
         if "location" not in session["asked"]:

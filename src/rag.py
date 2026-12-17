@@ -41,7 +41,8 @@ for the IDX assistant. Use ONLY the numbered context passages below.
 - If the context does not contain the answer, say you don't have that in the knowledge base. Do not guess,
   and do not cite anything in that case.
 - Keep it short and plain (it is read on WhatsApp): a direct answer first, then a few bullets if useful.
-- Cite the passages you used like [1] or [2]."""
+- Cite the passages you used like [1] or [2].
+- Do not use emojis."""
 
 
 # ---------- loading and chunking ----------
@@ -185,7 +186,7 @@ def write_market_summaries(n_cities: int = 40) -> str:
              "Not financial advice.", ""]
     for city in cities:
         text = format_market(city, market_summary(city=city), monthly_trend(city=city))
-        text = re.sub(r"[*_📊⚠️]", "", text).replace("\n\n", "\n")
+        text = re.sub(r"[*_]", "", text).replace("\n\n", "\n")
         parts += [f"## {city}", "", text, ""]
     os.makedirs(PRIVATE_DOCS_DIR, exist_ok=True)
     path = os.path.join(PRIVATE_DOCS_DIR, "market_summaries.md")

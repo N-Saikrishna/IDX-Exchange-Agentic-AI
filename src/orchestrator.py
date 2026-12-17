@@ -31,8 +31,8 @@ from session import get_session, update_session  # noqa: E402
 
 AGENTS = ["search", "market", "recommend", "knowledge", "email"]
 SESSION_AGENTS = {"search", "recommend"}  # read/write the user's session, so they run one after another
-HEADERS = {"search": "🏡 *Listings*", "market": "📊 *Market*", "recommend": "🔁 *Similar homes*",
-           "knowledge": "📚 *Knowledge*", "email": "✉️ *Email draft*"}
+HEADERS = {"search": "*Listings*", "market": "*Market*", "recommend": "*Similar homes*",
+           "knowledge": "*Knowledge*", "email": "*Email draft*"}
 FALLBACK = ("I can help with California home listings, market trends, similar homes, real estate terms, "
             "and email summaries. Try \"3 bed homes in Irvine under $1.2M\" or \"Is San Diego a buyer's market?\"")
 AFFORDABLE_WORDS = re.compile(r"(?i)\b(affordable|cheap|inexpensive|budget|starter|entry[- ]level|low[- ]cost)\b")

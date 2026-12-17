@@ -55,7 +55,7 @@ def test_mixed_runs_in_parallel_and_merges_in_order(monkeypatch):
     out = orch.orchestrate("homes in Pasadena and are prices rising", "u")
     assert time.time() - start < 0.9  # both ran at once
     assert out["intent"] == "mixed" and out["agents"] == ["search", "market"]
-    assert out["text"].index("🏡 *Listings*") < out["text"].index("📊 *Market*")
+    assert out["text"].index("*Listings*") < out["text"].index("*Market*")
     assert "search result" in out["text"] and "market result" in out["text"]
 
 
@@ -113,12 +113,12 @@ def test_email_uses_this_turns_results_and_never_sends(monkeypatch):
     from session import get_session
 
     _route(monkeypatch, _task("market", city="Pasadena"), _task("email", city="Pasadena"))
-    monkeypatch.setitem(orch.RUNNERS, "market", lambda t, u: {"text": "📊 *Pasadena market*\n• median $1.2M"})
+    monkeypatch.setitem(orch.RUNNERS, "market", lambda t, u: {"text": "⚠️ *Pasadena market*\n• median $1.2M"})
     out = orch.orchestrate("email me the Pasadena market", "u")
     draft = get_session("u")["email_draft"]
     assert draft["status"] == "draft" and draft["subject"] == "Market summary for Pasadena"
     assert "• median $1.2M" in draft["body"]
-    assert "📊" not in draft["body"] and "*" not in draft["body"]
+    assert "⚠" not in draft["body"] and "*" not in draft["body"]
     assert "Nothing has been sent" in out["text"]
 
 

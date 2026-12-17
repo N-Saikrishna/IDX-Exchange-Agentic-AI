@@ -209,7 +209,7 @@ def format_market(place: str, summary: Dict[str, Any], trend: List[Dict[str, Any
     if not s["sold_count"]:
         return f"No recorded sales of {what} in {place} in this data."
     p = s["period"]
-    lines = [f"📊 *{place} market, {what}* ({_month_name(p['from'][:7])} to {_month_name(p['to'][:7])})", ""]
+    lines = [f"*{place} market, {what}* ({_month_name(p['from'][:7])} to {_month_name(p['to'][:7])})", ""]
     lines.append(f"• {s['sold_count']:,} sales | median {_money(s['median_close_price'])} | {_money(s['median_price_per_sqft'])}/sqft median ({_money(s['avg_price_per_sqft'])} avg)")
     lines.append(f"• {s['median_dom']} median days on market | sold at {s['list_to_close_pct']}% of list price, {s['pct_over_asking']}% over asking")
     if s["months_of_inventory"] is not None:
@@ -229,7 +229,7 @@ def format_market(place: str, summary: Dict[str, Any], trend: List[Dict[str, Any
         }[s["market_type"]]
         lines += ["", f"*Reading: {s['market_type']}.* {reading}"]
     if s["sold_count"] < SMALL_SAMPLE:
-        lines += ["", f"⚠️ Only {s['sold_count']} sales, so treat these numbers as rough."]
+        lines += ["", f"Note: only {s['sold_count']} sales, so treat these numbers as rough."]
 
     lines += ["", "Monthly median price:"]
     for t in trend:
@@ -254,7 +254,7 @@ def market_report(question: str, months: int = 12) -> Dict[str, Any]:
     place = city or f"ZIP {zip_code}"
     text = format_market(place, summary, trend, ptype)
     if parsed["warnings"]:
-        text = "".join(f"⚠️ {w}\n" for w in parsed["warnings"]) + "\n" + text
+        text = "".join(f"Note: {w}\n" for w in parsed["warnings"]) + "\n" + text
     return {"filters": f, "warnings": parsed["warnings"], "summary": summary, "trend": trend, "text": text}
 
 

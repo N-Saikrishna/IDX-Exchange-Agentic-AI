@@ -45,13 +45,17 @@ def test_format_converts_markdown():
                                            "\n\nend")
 
 
+def test_format_strips_emojis():
+    assert wa.format_for_whatsapp("🏡 *Listings*\n💰 $1,000 | ⭐ 90/100 ✅") == "*Listings*\n$1,000 | 90/100"
+
+
 def test_format_keeps_whatsapp_styles_and_cards():
-    card = "1. *402 Virginia, Pasadena 91106*\n💰 $1,250,000 | 🛏 3bd/2ba | 📐 1,800 sqft\n_Source: MLS_"
+    card = "1. *402 Virginia, Pasadena 91106*\n$1,250,000 | 3bd/2ba | 1,800 sqft\n_Source: MLS_"
     assert wa.format_for_whatsapp(card) == card
 
 
 def test_long_reply_is_cut_on_a_card_boundary():
-    cards = [f"{i}. *Home {i}*\n💰 $1,000,000 | 🛏 3bd/2ba\n📅 10 days on market" for i in range(1, 80)]
+    cards = [f"{i}. *Home {i}*\n$1,000,000 | 3bd/2ba\n10 days on market" for i in range(1, 80)]
     out = wa.format_for_whatsapp("\n\n".join(cards), limit=1000)
     assert len(out) <= 1100 and out.endswith("Ask for more to see the rest.)_")
     body = out.rsplit("\n\n", 1)[0]
