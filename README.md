@@ -7,9 +7,9 @@ A multi-agent AI assistant built on [OpenClaw](https://github.com/openclaw/openc
 | Table | Contents |
 |---|---|
 | `rets_property` | Active California MLS listings (130+ fields) |
-| `california_sold` | Sold and closed transactions, 2021–2025 (46 fields) |
+| `california_sold` | Sold and closed transactions, Mar–Sep 2026 (46 fields) |
 
-**LLM provider:** Google Gemini (`gemini-2.5-flash` for generation, `gemini-embedding-001` for embeddings). Gemini replaces the OpenAI examples in the handbook, as approved by the team lead.
+**LLM provider:** OpenAI (`gpt-5.4-mini` for generation, `text-embedding-3-small` for embeddings), as in the handbook.
 
 ## Progress
 

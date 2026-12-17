@@ -1,4 +1,4 @@
-"""Week 0 setup check: MySQL tables, sold-data date range, and Gemini API key."""
+"""Week 0 setup check: MySQL tables, sold-data date range, and OpenAI API key."""
 
 import os
 import sys
@@ -38,16 +38,19 @@ try:
 except Exception as e:
     report("MySQL connection", False, str(e))
 
-# Gemini
+# OpenAI
 try:
-    from google import genai
+    from openai import OpenAI
 
-    client = genai.Client()  # reads GEMINI_API_KEY
-    emb = client.models.embed_content(model="gemini-embedding-001", contents="3 bed condo in Irvine")
-    report("Gemini embeddings", True, f"dim={len(emb.embeddings[0].values)}")
-    resp = client.models.generate_content(model="gemini-2.5-flash", contents="Reply with just: ok")
-    report("Gemini generation", bool(resp.text), resp.text.strip())
+    client = OpenAI()  # reads OPENAI_API_KEY
+    emb = client.embeddings.create(model="text-embedding-3-small", input="3 bed condo in Irvine")
+    report("OpenAI embeddings", True, f"dim={len(emb.data[0].embedding)}")
+    resp = client.chat.completions.create(
+        model="gpt-5.4-mini", messages=[{"role": "user", "content": "Reply with just: ok"}]
+    )
+    text = resp.choices[0].message.content or ""
+    report("OpenAI generation", bool(text), text.strip())
 except Exception as e:
-    report("Gemini API", False, str(e))
+    report("OpenAI API", False, str(e))
 
 sys.exit(0 if ok else 1)

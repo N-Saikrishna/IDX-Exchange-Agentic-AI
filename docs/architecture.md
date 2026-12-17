@@ -18,7 +18,7 @@ flowchart LR
     RE --> RP
     RE --> CS[(california_sold)]
     MS --> CS
-    RAG --> VS[(Vector index<br/>Gemini embeddings)]
+    RAG --> VS[(Vector index<br/>OpenAI embeddings)]
     EM -->|draft| HA{Human approval}
     HA -->|approved| SMTP[Gmail SMTP]
 
@@ -37,13 +37,13 @@ flowchart LR
 | **Skills / agents** | Property search, market stats, recommendations, RAG, email drafting |
 | **Tools** | Typed async functions: parameterized SQL queries, embedding lookups, email send |
 | **Memory** | Short-term session state plus a long-term vector index |
-| **LLM** | Gemini 2.5 Flash (reasoning and generation), gemini-embedding-001 (vectors) |
+| **LLM** | OpenAI gpt-5.4-mini (reasoning and generation), text-embedding-3-small (vectors) |
 
 ## Data sources
 
 - **`rets_property`**: active listings. Used for search, semantic matching (`L_Remarks`), and recommendations.
-- **`california_sold`**: closed transactions, 2021–2025. Used for market stats and comp validation.
-- **Join:** `CAST(rets_property.L_ListingID AS UNSIGNED) = california_sold.ListingKey`, or city + ZIP for market-level analysis.
+- **`california_sold`**: closed transactions, Mar–Sep 2026 (4 rows have typo future dates, so queries filter on `CloseDate <= CURDATE()`). Used for market stats and comp validation.
+- **Join:** the listing-ID join (`L_ListingID` = `ListingKey`) matches 0 rows in this export, so the tables are linked on city + ZIP (846 shared cities).
 
 ## Safety rules
 
