@@ -1,5 +1,6 @@
 ---
 name: property-query-parser
+disable-model-invocation: true
 description: Turn a free-text California home search (city, price, beds, baths, type, pool, view, HOA) into structured rets_property filters.
 ---
 
@@ -27,4 +28,4 @@ The output is JSON:
 
 Reply briefly with the filters you understood, in plain words, and point out any warnings.
 If the request has no usable filters, ask what city and budget they have in mind.
-Listing search results come from a separate skill; this one only parses.
+For actual listing results use the property-search skill; this one only parses.

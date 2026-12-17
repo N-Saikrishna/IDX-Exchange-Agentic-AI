@@ -127,20 +127,11 @@ def extract_filters(query: str) -> Dict[str, Any]:
 @lru_cache(maxsize=1)
 def known_cities() -> List[str]:
     """Distinct cities in rets_property (979 at last count)."""
-    import mysql.connector
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from db import query
 
-    conn = mysql.connector.connect(
-        host=os.getenv("MYSQL_HOST", "localhost"),
-        user=os.getenv("MYSQL_USER"),
-        password=os.getenv("MYSQL_PASSWORD"),
-        database=os.getenv("MYSQL_DATABASE"),
-    )
-    try:
-        cur = conn.cursor()
-        cur.execute("SELECT DISTINCT L_City FROM rets_property WHERE L_City IS NOT NULL AND L_City <> ''")
-        return sorted(row[0] for row in cur.fetchall())
-    finally:
-        conn.close()
+    rows = query("SELECT DISTINCT L_City FROM rets_property WHERE L_City IS NOT NULL AND L_City <> ''")
+    return sorted(r["L_City"] for r in rows)
 
 
 def match_city(name: str, cities: List[str]) -> Optional[str]:

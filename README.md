@@ -66,6 +66,24 @@ pytest tests/test_nl_parser.py -m "not live"  # offline only
 
 The OpenClaw skill `skills/property-query-parser` runs the same parser from WhatsApp.
 
+## Listing search and sold comps
+
+`src/property_search.py` runs the parsed filters against MySQL and returns WhatsApp-ready listing cards.
+
+- `search_active_listings(filters, page, limit, sort)`: active listings from `rets_property`, cheapest first by
+  default, with pagination. Listings priced under $10k (timeshares and typos) are skipped.
+- `get_sold_comps(city, months)`: recent sales from `california_sold` with median price, average days on market,
+  and list-to-close ratio.
+- All values are passed as SQL parameters, and no query returns more than 50 rows (`src/db.py`).
+
+```bash
+echo "3 bed condos in Irvine under 1.5M with a pool" | python src/property_search.py search
+echo "Pasadena" | python src/property_search.py comps --months 12
+pytest -m "not live"   # SQL building + read-only database tests, no API calls
+```
+
+The OpenClaw skill `skills/property-search` handles both from WhatsApp.
+
 ## Repo layout
 
 ```
