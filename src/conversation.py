@@ -109,7 +109,7 @@ def handle_message(user_id: str, message: str) -> Dict[str, Any]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Multi-turn property search. The message comes on stdin.")
-    ap.add_argument("--user", default="default", help="sender id, e.g. the WhatsApp number")
+    ap.add_argument("--user", default="default", help="sender id, e.g. the WhatsApp number (optional)")
     ap.add_argument("--reset", action="store_true", help="clear this user's session and exit")
     args = ap.parse_args()
     if args.reset:

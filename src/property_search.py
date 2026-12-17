@@ -102,13 +102,16 @@ def search_active_listings(
 
 
 def get_sold_comps(city: str, months: int = 12, limit: int = MAX_ROWS) -> Dict[str, Any]:
-    """Recent residential sales in a city, newest first, with a short summary."""
+    """Residential sales in a city over the last `months` of the data, newest first, with a short summary."""
     limit = max(1, min(int(limit), MAX_ROWS))
+    from market_stats import data_window
+
+    last = data_window()[1]  # newest valid sale; the export ends in Sep 2026
     where = """City = %s
         AND PropertyType = 'Residential'
-        AND CloseDate >= DATE_SUB(CURDATE(), INTERVAL %s MONTH)
-        AND CloseDate <= CURDATE()"""
-    params = [city, int(months)]
+        AND CloseDate >= DATE_SUB(%s, INTERVAL %s MONTH)
+        AND CloseDate <= %s"""
+    params = [city, last, int(months), last]
 
     stats = query(
         f"""SELECT COUNT(*) AS sold_count,

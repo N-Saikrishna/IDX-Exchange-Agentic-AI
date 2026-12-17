@@ -88,7 +88,8 @@ Fill a field only when the request clearly states it; otherwise use null.
 
 Rules:
 - Prices are whole US dollars: "1.5M" -> 1500000, "800k" -> 800000.
-- "under / below / max / up to X" -> max_price. "over / above / at least / from X" -> min_price.
+- "under / below / max / up to X" -> max_price X. "over / above / at least / from X" -> min_price X.
+  Use the stated amount exactly; never add or subtract 1 for prices, beds, baths, sq ft or HOA.
   "between X and Y" or "X to Y" -> both.
 - "3 bed", "3br", "3 bedrooms", "at least 3 beds" -> min_beds 3. Same idea for baths and sq ft.
 - property_type: condo -> Condominium, townhome/townhouse -> Townhouse,

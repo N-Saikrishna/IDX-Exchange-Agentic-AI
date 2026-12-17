@@ -22,7 +22,7 @@ IDX_QUERY_END
 ```
 
 `<sender id>` is the sender's phone number in digits (for example 15551234567).
-If you do not know it, use `default`.
+If you do not know it, leave `--user` out. Never ask the user for their number.
 
 The JSON output:
 - `handled: true`: send `reply` to the user unchanged. It is either a short follow-up
@@ -30,7 +30,10 @@ The JSON output:
 - `handled: false`: the message was not a search (a greeting, thanks, a general question).
   Answer it yourself, briefly.
 
-## Recent sales (comps) for a city
+## List of recent individual sales (comps) for a city
+
+Use this only when the user wants to see specific recent sales. For market questions
+(prices, trends, is it a good time to buy) use the market-stats skill instead.
 
 ```bash
 bash {baseDir}/run.sh comps --months 12 <<'IDX_QUERY_END'

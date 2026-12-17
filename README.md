@@ -101,6 +101,26 @@ echo "Under \$1.2M"         | python src/conversation.py --user demo   # asks fo
 python src/conversation.py --user demo --reset
 ```
 
+## Market analytics
+
+`src/market_stats.py` answers questions like "Is now a good time to buy in San Diego?" from `california_sold`,
+with active inventory from `rets_property`.
+
+- Median and average close price, price per sq ft, days on market, list-to-close ratio, and share sold over asking,
+  for a city, ZIP, and/or property type.
+- Months of inventory (active listings / monthly sales) with the standard reading: under 3 is a seller's market,
+  3-6 balanced, over 6 a buyer's market.
+- A monthly trend with partial months flagged, and the median price change between the first and last full month.
+- Time windows are measured back from the newest valid sale (2026-09-17), not from today, because the export
+  ends in September 2026. Typo rows are left out of the metric they would distort (sales under $20k, living areas
+  under 200 sq ft, close/list ratios outside 50-200%, negative days on market, future close dates).
+
+```bash
+echo "Is now a good time to buy in San Diego?" | python src/market_stats.py
+```
+
+The OpenClaw skill `skills/market-stats` serves these answers on WhatsApp.
+
 ## Repo layout
 
 ```
