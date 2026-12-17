@@ -47,6 +47,7 @@ Email me the weekly market report for Irvine      -> draft, then "SEND <code>" t
 | Architecture diagram (multi-agent flow, both databases) | [docs/architecture.md](docs/architecture.md) |
 | Schema annotation document (field-usage notes) | [docs/schema.md](docs/schema.md) |
 | Safety guardrail test suite | [tests/test_email_safety.py](tests/test_email_safety.py) |
+| Written reflection | [docs/reflection.md](docs/reflection.md) |
 
 ## Progress
 
